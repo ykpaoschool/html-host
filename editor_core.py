@@ -245,7 +245,7 @@ def prune_revisions(target, *, revision_model, fk_field, retention):
 def prune_history_budget(newest_first, max_size):
     """Trim a whole project's history down to ``max_size`` bytes, oldest first.
 
-    A per-file retention is not enough on the project side: at up to 100 files
+    A per-file retention is not enough on the project side: with many files
     and ten versions each, one project could hold far more than its share of
     the volume. ``newest_first`` is the project's complete revision list in the
     order the history panel shows it (newest first), so the tail of that list

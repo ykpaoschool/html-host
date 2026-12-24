@@ -16,7 +16,7 @@ never HTML. Codes: UNAUTHORIZED, MCP_DISABLED, USER_NOT_REGISTERED, NOT_FOUND,
 METHOD_NOT_ALLOWED, INVALID_REQUEST, INVALID_PATH, DUPLICATE_PATH,
 UNSUPPORTED_FILE_TYPE, INVALID_EXPIRY, INVALID_TOKEN, TOKEN_TAKEN,
 PAYLOAD_TOO_LARGE, CONTENT_TOO_LARGE,
-CONTENT_NOT_UTF8, TOO_MANY_FILES, PROJECT_TOO_LARGE.
+CONTENT_NOT_UTF8, PROJECT_TOO_LARGE.
 
 Two deliberate absences: there is **no endpoint that deletes a document or a
 project** — only a single file inside a project can be removed
@@ -64,7 +64,6 @@ from models import (
 )
 from projects import (
     MAX_FILE_SIZE,
-    MAX_PROJECT_FILES,
     MAX_PROJECT_SIZE,
     _allowed_extension,
     _ensure_project_dir,
@@ -89,8 +88,8 @@ MAX_API_CONTENT_SIZE = 3 * 1024 * 1024  # 3 MiB
 # Web UI and the rest of the app enforce (MAX_FILE_SIZE), and is deliberately
 # *not* bounded by MAX_API_CONTENT_SIZE: that 3 MiB number exists because text
 # content has to travel through a model's context, which does not apply to
-# bytes a script posts. The project-wide 50 MB / 100-file limits still apply to
-# the resulting file set.
+# bytes a script posts. The project-wide 50 MB limit still applies to the
+# resulting file set.
 MAX_API_BINARY_SIZE = MAX_FILE_SIZE
 
 DEFAULT_PAGE_SIZE = 20
@@ -738,12 +737,6 @@ def _stage_project_files(entries, existing_sizes=None):
 
     _check_content_size(text_bytes)
 
-    if len(final_sizes) > MAX_PROJECT_FILES:
-        raise ApiError(
-            "TOO_MANY_FILES",
-            f"This would leave {len(final_sizes)} files in the project; "
-            f"the limit is {MAX_PROJECT_FILES}.",
-        )
     total = sum(final_sizes.values())
     if total > MAX_PROJECT_SIZE:
         raise ApiError(
