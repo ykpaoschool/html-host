@@ -61,9 +61,9 @@ from projects import (
 project_editor_bp = Blueprint("project_editor", __name__)
 
 # Project-wide ceiling for revision blobs. Ten versions per file is right for
-# one file; across 100 files it could be 2 GB, so the project gets a budget of
-# its own and the oldest revisions go once it is exceeded. Confirmed with the
-# user alongside RETENTION before C2 was implemented.
+# one file; across many files it could grow without bound, so the project gets
+# a budget of its own and the oldest revisions go once it is exceeded. Confirmed
+# with the user alongside RETENTION before C2 was implemented.
 MAX_PROJECT_HISTORY_SIZE = 100 * 1024 * 1024  # 100 MB
 
 
@@ -158,9 +158,8 @@ def _save(project, project_file, data, base_revision):
 def _group_files(files):
     """Split a sorted file list into ``[(directory, [ProjectFile, ...])]``.
 
-    The tree is rendered server-side and a project holds at most
-    MAX_PROJECT_FILES (100) entries, so there is no paging. Root files come
-    first because "" sorts before any directory name.
+    The tree is rendered server-side with no file-count cap and no paging.
+    Root files come first because "" sorts before any directory name.
     """
     groups = {}
     for project_file in files:

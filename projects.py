@@ -28,10 +28,10 @@ from models import Project, ProjectFile, ProjectShareLink, db, mint_share_token
 
 projects_bp = Blueprint("projects", __name__)
 
-# Upload limits (per project).
+# Upload limits (per project). There is no limit on the number of files: the
+# total-size cap is what bounds a project, so many small assets are allowed.
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB per file
 MAX_PROJECT_SIZE = 50 * 1024 * 1024  # 50 MB total per project
-MAX_PROJECT_FILES = 100  # max number of files per project
 
 # Allowed file extensions for project assets.
 ALLOWED_EXTENSIONS = frozenset(
@@ -151,7 +151,7 @@ def _persist_project(user_id, name, staged):
     return project
 
 
-def _validate_file_entry(rel_path, size, total_so_far, count_so_far):
+def _validate_file_entry(rel_path, size, total_so_far):
     """Validate a single file entry against whitelist + limits.
 
     Returns (error_message_or_None, new_total). error_message is a plain
@@ -164,8 +164,6 @@ def _validate_file_entry(rel_path, size, total_so_far, count_so_far):
         return t("project_invalid_extension", path=norm), total_so_far
     if size > MAX_FILE_SIZE:
         return t("project_upload_too_large", limit=MAX_FILE_SIZE // (1024 * 1024)), total_so_far
-    if count_so_far + 1 > MAX_PROJECT_FILES:
-        return t("project_upload_too_many", limit=MAX_PROJECT_FILES), total_so_far
     new_total = total_so_far + size
     if new_total > MAX_PROJECT_SIZE:
         return t("project_upload_too_large", limit=MAX_PROJECT_SIZE // (1024 * 1024)), total_so_far
@@ -200,7 +198,7 @@ def _stage_uploaded_files(uploaded, paths=None):
             rel_path = (paths[index] or "").strip()
         rel_path = rel_path or f.filename
         content = f.read()
-        err, total = _validate_file_entry(rel_path, len(content), total, len(staged))
+        err, total = _validate_file_entry(rel_path, len(content), total)
         if err:
             return [], 0, (err, rel_path)
         norm = _normalize_rel_path(rel_path)
@@ -247,11 +245,6 @@ def _stage_zip(uploaded):
             if size > MAX_FILE_SIZE:
                 return [], 0, (
                     t("project_upload_too_large", limit=MAX_FILE_SIZE // (1024 * 1024)),
-                    None,
-                )
-            if len(staged) + 1 > MAX_PROJECT_FILES:
-                return [], 0, (
-                    t("project_upload_too_many", limit=MAX_PROJECT_FILES),
                     None,
                 )
             new_total = total + size
@@ -379,16 +372,6 @@ def _stage_project_update(project, staged, mode):
         }
     final_sizes.update({path: len(data) for path, data in staged})
 
-    if len(final_sizes) > MAX_PROJECT_FILES:
-        return (
-            None,
-            None,
-            t(
-                "project_update_too_many",
-                count=len(final_sizes),
-                limit=MAX_PROJECT_FILES,
-            ),
-        )
     total = sum(final_sizes.values())
     if total > MAX_PROJECT_SIZE:
         return (
